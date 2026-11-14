@@ -53,7 +53,7 @@ impl Codegen {
             }
         }
 
-        for (_name, arr) in &program.global_arrays {
+        for arr in program.global_arrays.values() {
             if !arr.init_values.is_empty() {
                 if !has_data {
                     self.output.push_str(".data\n");
@@ -94,7 +94,7 @@ impl Codegen {
                 self.output.push_str("    .byte ");
                 let bytes: Vec<String> = data.iter().map(|b| b.to_string()).collect();
                 self.output.push_str(&bytes.join(", "));
-                self.output.push_str("\n");
+                self.output.push('\n');
             }
         }
 
@@ -294,9 +294,18 @@ impl Codegen {
             Stmt::Assignment(name, expr) => {
                 self.generate_assignment_stmt(name, expr, locals, globals)
             }
-            Stmt::Declaration => Ok(self.generate_declaration_stmt()),
-            Stmt::Label(name) => Ok(self.generate_label_stmt(name)),
-            Stmt::Goto(name) => Ok(self.generate_goto_stmt(name)),
+            Stmt::Declaration => {
+                self.generate_declaration_stmt();
+                Ok(())
+            },
+            Stmt::Label(name) => {
+                self.generate_label_stmt(name);
+                Ok(())
+            },
+            Stmt::Goto(name) => {
+                self.generate_goto_stmt(name);
+                Ok(())
+            },
             Stmt::If {
                 cond,
                 then_body,
@@ -568,8 +577,8 @@ impl Codegen {
             self.generate_expression(&args[i], locals, globals)?;
         }
 
-        for i in 0..reg_count {
-            self.generate_expression(&args[i], locals, globals)?;
+        for arg in args.iter().take(reg_count) {
+            self.generate_expression(arg, locals, globals)?;
         }
 
         for i in (0..reg_count).rev() {

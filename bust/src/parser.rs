@@ -858,19 +858,14 @@ impl Parser {
                 ));
             }
         };
-        loop {
-            match self.peek_token() {
-                Token::LBracket => {
-                    self.consume(Token::LBracket)?;
-                    let index = self.parse_expression()?;
-                    self.consume(Token::RBracket)?;
-                    expr = Expr::Index {
-                        expr: Box::new(expr),
-                        index: Box::new(index),
-                    };
-                }
-                _ => break,
-            }
+        while let Token::LBracket = self.peek_token() {
+            self.consume(Token::LBracket)?;
+            let index = self.parse_expression()?;
+            self.consume(Token::RBracket)?;
+            expr = Expr::Index {
+                expr: Box::new(expr),
+                index: Box::new(index),
+            };
         }
         Ok(expr)
     }

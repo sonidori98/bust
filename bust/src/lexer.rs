@@ -239,7 +239,7 @@ impl<'a> Lexer<'a> {
                             self.advance();
                             Some((Token::NotEqualAssign, start, self.pos))
                         } else {
-                            return None;
+                            None
                         }
                     }
                     _ => Some((Token::Assign, start, self.pos)),
@@ -305,7 +305,7 @@ impl<'a> Lexer<'a> {
         }
         let num = if num_str.len() > 1 && num_str.starts_with('0') {
             for c in num_str.chars() {
-                if c < '0' || c > '7' {
+                if !('0'..='7').contains(&c) {
                     return Err(Diagnostic::new(
                         format!("invalid octal digit `{}`", c),
                         start,

@@ -41,11 +41,10 @@ fn resolve_libb(cli_path: &Option<String>) -> String {
         eprintln!("Warning: --libb-path {} not found, falling back", path);
     }
 
-    if let Ok(path) = std::env::var("LIBB_PATH") {
-        if std::path::Path::new(&path).exists() {
+    if let Ok(path) = std::env::var("LIBB_PATH")
+        && std::path::Path::new(&path).exists() {
             return path;
         }
-    }
 
     const CANDIDATES: &[&str] = &[
         "/usr/local/lib64/liblibb.a",
@@ -164,12 +163,11 @@ fn main() {
         }
     };
 
-    if let Some(mut stdin) = child.stdin.take() {
-        if let Err(e) = stdin.write_all(code.as_bytes()) {
+    if let Some(mut stdin) = child.stdin.take()
+        && let Err(e) = stdin.write_all(code.as_bytes()) {
             eprintln!("error: failed to write to stdin: {}", e);
             process::exit(1);
         }
-    }
 
     let output = match child.wait_with_output() {
         Ok(o) => o,
