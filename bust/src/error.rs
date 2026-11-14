@@ -50,9 +50,11 @@ pub fn emit_error(diag: &Diagnostic, source: &str, file: &str) {
             .max(1)
     };
 
+    let w = line_num.to_string().len();
+    let pad = " ".repeat(w);
     eprintln!("error: {}", diag.message);
-    eprintln!(" --> {}:{}:{}", file, line_num, col_display);
-    eprintln!("  |");
-    eprintln!("{:>4} | {}", line_num, line_text);
-    eprintln!("  | {}{}", " ".repeat(col), "^".repeat(underline_len));
+    eprintln!("{}--> {}:{}:{}", pad, file, line_num, col_display);
+    eprintln!("{} |", pad);
+    eprintln!("{} | {}", line_num, line_text);
+    eprintln!("{} | {}{}", pad, " ".repeat(col), "^".repeat(underline_len));
 }
