@@ -181,8 +181,12 @@ fn printn_unsigned(n: u64, b: u64) {
     putchar((n % b) as i64 + '0' as i64);
 }
 
+/// # Safety
+///
+/// `time_vec` は読み取り可能な `i64` を、`date` は 16 バイト以上の書き込み可能な領域を指すこと。
+/// null の場合は何もしない。
 #[unsafe(no_mangle)]
-pub extern "sysv64" fn ctime(time_vec: *const i64, date: *mut i64) {
+pub unsafe extern "sysv64" fn ctime(time_vec: *const i64, date: *mut i64) {
     if time_vec.is_null() || date.is_null() {
         return;
     }
