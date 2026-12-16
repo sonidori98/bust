@@ -1,3 +1,5 @@
+#![allow(invalid_runtime_symbol_definitions)]
+
 use std::arch::{asm, naked_asm};
 
 const SYS_READ: i64 = 0;
@@ -138,7 +140,7 @@ pub extern "sysv64" fn chown(string: i64, owner: i64) -> i64 {
     unsafe { syscall2(SYS_CHOWN, string, owner) }
 }
 
-#[unsafe(no_mangle)]
+#[cfg_attr(not(test), unsafe(no_mangle))]
 pub extern "sysv64" fn close(file: i64) -> i64 {
     unsafe { syscall1(SYS_CLOSE, file) }
 }
@@ -427,7 +429,7 @@ pub extern "sysv64" fn execv(string: i64, argv: i64, count: i64) {
     }
 }
 
-#[unsafe(no_mangle)]
+#[cfg_attr(not(test), unsafe(no_mangle))]
 pub extern "sysv64" fn exit() {
     unsafe {
         syscall1(SYS_EXIT, 0);
@@ -527,7 +529,7 @@ pub extern "sysv64" fn mkdir(string: i64, mode: i64) -> i64 {
     unsafe { syscall2(SYS_MKDIR, string, mode) }
 }
 
-#[unsafe(no_mangle)]
+#[cfg_attr(not(test), unsafe(no_mangle))]
 pub extern "sysv64" fn open(string: i64, mode: i64) -> i64 {
     unsafe { syscall2(SYS_OPEN, string, mode) }
 }
