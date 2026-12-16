@@ -1,4 +1,9 @@
-use crate::{codegen::Codegen, error::{emit_error, Diagnostic}, lexer::Lexer, parser::Parser};
+use crate::{
+    codegen::Codegen,
+    error::{Diagnostic, emit_error},
+    lexer::Lexer,
+    parser::Parser,
+};
 use clap::Parser as ClapParser;
 use std::io::{Read, Write};
 use std::process;
@@ -7,12 +12,17 @@ mod ast;
 mod codegen;
 mod error;
 mod lexer;
+mod optimize;
 mod parser;
 mod token;
 
 #[derive(ClapParser)]
 struct Args {
-    #[arg(value_name = "FILES...", required_unless_present = "string", help = "Source file (.b) followed by optional object files (.o) to link")]
+    #[arg(
+        value_name = "FILES...",
+        required_unless_present = "string",
+        help = "Source file (.b) followed by optional object files (.o) to link"
+    )]
     files: Vec<String>,
     #[arg(
         short = 's',
@@ -42,9 +52,10 @@ fn resolve_libb(cli_path: &Option<String>) -> String {
     }
 
     if let Ok(path) = std::env::var("LIBB_PATH")
-        && std::path::Path::new(&path).exists() {
-            return path;
-        }
+        && std::path::Path::new(&path).exists()
+    {
+        return path;
+    }
 
     const CANDIDATES: &[&str] = &[
         "/usr/local/lib64/liblibb.a",
@@ -119,6 +130,8 @@ fn main() {
         }
     };
 
+    let code = optimize::peephole(&code);
+
     if args.assembly {
         if args.output == "a.out" {
             println!("{}", code);
@@ -126,12 +139,18 @@ fn main() {
             let mut file = match std::fs::File::create(&args.output) {
                 Ok(f) => f,
                 Err(e) => {
-                    eprintln!("error: failed to create output file `{}`: {}", args.output, e);
+                    eprintln!(
+                        "error: failed to create output file `{}`: {}",
+                        args.output, e
+                    );
                     process::exit(1);
                 }
             };
             if let Err(e) = file.write_all(code.as_bytes()) {
-                eprintln!("error: failed to write to output file `{}`: {}", args.output, e);
+                eprintln!(
+                    "error: failed to write to output file `{}`: {}",
+                    args.output, e
+                );
                 process::exit(1);
             }
         }
@@ -141,21 +160,24 @@ fn main() {
     let libb_path = resolve_libb(&args.libb_path);
 
     let mut cmd = std::process::Command::new("gcc");
-    cmd.arg("-x").arg("assembler").arg("-")
-        .arg("-x").arg("none");
+    cmd.arg("-x")
+        .arg("assembler")
+        .arg("-")
+        .arg("-x")
+        .arg("none");
 
     for obj in &args.files[1..] {
         cmd.arg(obj);
     }
 
     cmd.arg(&libb_path)
-        .arg("-o").arg(&args.output)
+        .arg("-o")
+        .arg(&args.output)
         .stdin(std::process::Stdio::piped())
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::piped());
 
-    let mut child = match cmd.spawn()
-    {
+    let mut child = match cmd.spawn() {
         Ok(c) => c,
         Err(e) => {
             eprintln!("error: failed to start gcc: {}", e);
@@ -164,10 +186,11 @@ fn main() {
     };
 
     if let Some(mut stdin) = child.stdin.take()
-        && let Err(e) = stdin.write_all(code.as_bytes()) {
-            eprintln!("error: failed to write to stdin: {}", e);
-            process::exit(1);
-        }
+        && let Err(e) = stdin.write_all(code.as_bytes())
+    {
+        eprintln!("error: failed to write to stdin: {}", e);
+        process::exit(1);
+    }
 
     let output = match child.wait_with_output() {
         Ok(o) => o,
