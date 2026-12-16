@@ -74,11 +74,7 @@ impl Codegen {
             }
         }
 
-        self.global_array_names = program
-            .global_arrays
-            .keys()
-            .cloned()
-            .collect();
+        self.global_array_names = program.global_arrays.keys().cloned().collect();
 
         self.output.push_str(".text\n");
 
@@ -101,7 +97,11 @@ impl Codegen {
         Ok(self.output.clone())
     }
 
-    fn generate_function(&mut self, func: &Function, globals: &HashMap<String, String>) -> Result<(), String> {
+    fn generate_function(
+        &mut self,
+        func: &Function,
+        globals: &HashMap<String, String>,
+    ) -> Result<(), String> {
         self.current_func_arrays = func.arrays.clone();
         self.output.push_str(&format!("{}:\n", func.name));
 
@@ -127,8 +127,7 @@ impl Codegen {
             self.generate_statement(stmt, &func.locals, globals)?;
         }
 
-        self.output.push_str("    mov rsp, rbp\n");
-        self.output.push_str("    pop rbp\n");
+        self.output.push_str("    leave\n");
         self.output.push_str("    ret\n");
         Ok(())
     }
@@ -142,8 +141,7 @@ impl Codegen {
         self.generate_expression(expr, locals, globals)?;
 
         self.output.push_str("    pop rax\n");
-        self.output.push_str("    mov rsp, rbp\n");
-        self.output.push_str("    pop rbp\n");
+        self.output.push_str("    leave\n");
         self.output.push_str("    ret\n");
         Ok(())
     }
@@ -297,15 +295,15 @@ impl Codegen {
             Stmt::Declaration => {
                 self.generate_declaration_stmt();
                 Ok(())
-            },
+            }
             Stmt::Label(name) => {
                 self.generate_label_stmt(name);
                 Ok(())
-            },
+            }
             Stmt::Goto(name) => {
                 self.generate_goto_stmt(name);
                 Ok(())
-            },
+            }
             Stmt::If {
                 cond,
                 then_body,
@@ -330,11 +328,7 @@ impl Codegen {
         locals: &HashMap<String, i64>,
         globals: &HashMap<String, String>,
     ) -> Result<(), String> {
-        self.generate_expression(
-            &Expr::Identifier(name.to_string()),
-            locals,
-            globals,
-        )?;
+        self.generate_expression(&Expr::Identifier(name.to_string()), locals, globals)?;
         self.generate_expression(index, locals, globals)?;
         self.generate_expression(rhs, locals, globals)?;
         self.output.push_str("    pop rcx\n");
@@ -626,12 +620,8 @@ impl Codegen {
             } => self.generate_ternary_expr(cond, then_expr, else_expr, locals, globals),
             Expr::Deref(expr) => self.generate_deref_expr(expr, locals, globals),
             Expr::Addr(expr) => self.generate_addr_expr(expr, locals, globals),
-            Expr::Index { expr, index } => {
-                self.generate_index_expr(expr, index, locals, globals)
-            }
-            Expr::Assign { lhs, rhs } => {
-                self.generate_assign_expr(lhs, rhs, locals, globals)
-            }
+            Expr::Index { expr, index } => self.generate_index_expr(expr, index, locals, globals),
+            Expr::Assign { lhs, rhs } => self.generate_assign_expr(lhs, rhs, locals, globals),
         }
     }
 
@@ -804,11 +794,9 @@ main:
     mov rax, 42
     push rax
     pop rax
-    mov rsp, rbp
-    pop rbp
+    leave
     ret
-    mov rsp, rbp
-    pop rbp
+    leave
     ret
 "#,
             code
