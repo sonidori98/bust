@@ -127,8 +127,10 @@ impl Codegen {
             self.generate_statement(stmt, &func.locals, globals)?;
         }
 
-        self.output.push_str("    leave\n");
-        self.output.push_str("    ret\n");
+        if !matches!(func.body.last(), Some(Stmt::Return(_))) {
+            self.output.push_str("    leave\n");
+            self.output.push_str("    ret\n");
+        }
         Ok(())
     }
 
@@ -794,8 +796,6 @@ main:
     mov rax, 42
     push rax
     pop rax
-    leave
-    ret
     leave
     ret
 "#,
